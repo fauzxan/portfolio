@@ -1,0 +1,386 @@
+/* Career: work cards. Idle paper colour; hovering or opening a company floods
+   the page with its colour (opacity crossfade, no repaint of the page). */
+.page {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --paper: #ebe5d8;
+  --ink-dark: #1b1714;
+  position: relative;
+  min-height: 100svh;
+  background: var(--paper);
+  color: var(--ink-dark);
+  transition: color 0.9s var(--ease);
+}
+
+:global(html):has(.page) {
+  background: #ebe5d8;
+  /* Focused cards never land under the fixed header. */
+  scroll-padding-block-start: 120px;
+}
+
+.page:has([data-on="true"]) {
+  color: #fff;
+}
+
+.washes {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s var(--ease);
+}
+
+.wash[data-on="true"] {
+  opacity: 1;
+}
+
+.headerVeil {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 104px;
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 55%, transparent);
+  pointer-events: none;
+}
+
+.wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 136px 4.4vw 120px;
+}
+
+/* Above the colour washes (they are fixed and positioned). */
+.head {
+  position: relative;
+  z-index: 1;
+  margin-bottom: 44px;
+  padding-bottom: 20px;
+  border-bottom: 1.5px solid currentColor;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-stretch: 96%;
+  font-size: clamp(44px, 6vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.work {
+  position: relative;
+}
+
+/* --- Grid --- */
+.grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px 32px;
+  align-items: start;
+}
+
+.work[data-open="true"] .grid {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: 6vw;
+}
+
+/* --- Card --- */
+.card {
+  display: grid;
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.work[data-open="true"] .card {
+  position: sticky;
+  top: 112px;
+}
+
+.card:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 8px;
+  border-radius: 18px;
+}
+
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgb(20 14 8 / 0.08), 0 12px 32px -16px rgb(20 14 8 / 0.25);
+  transition: scale 0.7s var(--ease), opacity 0.7s var(--ease), filter 0.7s var(--ease);
+}
+
+.logo {
+  width: 46%;
+  max-height: 30%;
+  object-fit: contain;
+  transition: scale 0.7s var(--ease);
+}
+
+.logo[data-logo="elgo"] {
+  width: 30%;
+  max-height: 38%;
+}
+
+.logo[data-logo="arloid"] {
+  width: 34%;
+}
+
+/* The round "View" target in the middle of the image, as on the reference. */
+.hintPill {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 6px 20px -8px rgb(0 0 0 / 0.35);
+  color: var(--ink-dark);
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0;
+  scale: 0.8;
+  transition: opacity 0.3s ease, scale 0.45s var(--ease);
+}
+
+.cap {
+  display: grid;
+  gap: 6px;
+}
+
+.name {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 650;
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.line {
+  font-size: 17px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.tools {
+  font-size: 15px;
+  opacity: 0.78;
+}
+
+@media (hover: hover) {
+  .card:hover .thumb {
+    scale: 1.015;
+  }
+  .card:hover .logo {
+    scale: 1.04;
+  }
+  .card:hover:not([data-opened="true"]) .hintPill {
+    opacity: 1;
+    scale: 1;
+  }
+  /* Everyone else's image steps back while one card is in focus. Captions stay
+     readable (they keep their contrast on every page colour). */
+  .grid:has(.card:hover) .card:not(:hover) .thumb {
+    opacity: 0.3;
+    filter: blur(3px);
+  }
+}
+
+.grid:has(.card:focus-visible) .card:not(:focus-visible) .thumb {
+  opacity: 0.3;
+}
+
+/* --- Detail --- */
+.detail {
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  margin-bottom: 28px;
+  padding: 0 18px 0 14px;
+  border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, scale 0.15s ease;
+}
+
+.back svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) {
+  .back:hover {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+
+.back:active {
+  scale: 0.96;
+}
+
+.back:focus-visible,
+.detailName:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+.detailName {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(36px, 4vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.detailName:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.place {
+  margin: 10px 0 28px;
+  opacity: 0.75;
+}
+
+.roles {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.roles li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 14px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-weight: 600;
+}
+
+.roles li:last-child {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.dates {
+  font-weight: 400;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.group {
+  margin-top: 32px;
+}
+
+.groupTitle {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.items {
+  max-width: 66ch;
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.items li {
+  padding-left: 0.3em;
+  text-wrap: pretty;
+}
+
+.items li + li {
+  margin-top: 14px;
+}
+
+.items li::marker {
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+
+/* --- Phones: one column; an open card shrinks to a banner above its work. --- */
+@media (max-width: 809px) {
+  .headerVeil {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 104px;
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 55%, transparent);
+  pointer-events: none;
+}
+
+.wrap {
+    padding: 112px 6vw 96px;
+  }
+  .head {
+    margin-bottom: 32px;
+  }
+  .grid,
+  .work[data-open="true"] .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .work[data-open="true"] .card {
+    position: static;
+  }
+  .work[data-open="true"] .thumb {
+    aspect-ratio: 16 / 7;
+  }
+  .detail {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page,
+  .wash {
+    transition-duration: 0.2s;
+  }
+  .thumb,
+  .logo,
+  .hintPill {
+    transition: opacity 0.2s ease;
+    scale: none !important;
+    filter: none !important;
+  }
+}
