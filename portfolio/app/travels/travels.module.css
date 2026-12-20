@@ -1,0 +1,418 @@
+/* The window-zoom from home ends on this colour (MAP_BG), so the hand-off is seamless. */
+.page {
+  position: relative;
+  height: 100svh;
+  overflow: hidden;
+  background: #0b0f1f;
+}
+
+.terrain {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+  touch-action: none;
+}
+
+.terrain[data-ready="true"] {
+  opacity: 1;
+}
+
+.terrain canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.terrain canvas:active {
+  cursor: grabbing;
+}
+
+/* --- Place labels: positioned every frame by the engine (transform only). --- */
+.labels {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.place {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgb(244 198 78 / 0.22);
+  animation: dotIn 0.45s var(--ease-out) both;
+  /* Tagged places first, then the rest; the gaps shrink as the list goes on. */
+  animation-delay: calc(min(var(--i), 6) * 36ms);
+}
+
+.place[data-tagged="true"] .dot {
+  width: 10px;
+  height: 10px;
+  left: -5px;
+  top: -5px;
+  animation-delay: 0ms;
+}
+
+.placeName {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  translate: 0 -50%;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-shadow: 0 1px 2px rgb(5 6 14 / 0.9), 0 0 14px rgb(5 6 14 / 0.8);
+  animation: nameIn 0.45s var(--ease-out) both;
+  animation-delay: calc(60ms + min(var(--i), 6) * 36ms);
+  transition: opacity 0.2s ease;
+}
+
+.placeName em {
+  margin-left: 6px;
+  font-style: normal;
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.place[data-side="left"] .placeName {
+  left: auto;
+  right: 12px;
+}
+
+.place[data-side="none"] .placeName {
+  opacity: 0;
+}
+
+@keyframes dotIn {
+  from { opacity: 0; scale: 0.4; }
+}
+
+@keyframes nameIn {
+  from { opacity: 0; translate: 0 calc(-50% + 4px); }
+}
+
+/* --- Copy --- */
+.copy {
+  position: absolute;
+  z-index: 2;
+  left: 4.4vw;
+  bottom: max(40px, 8svh);
+  max-width: min(520px, 42vw);
+  pointer-events: none;
+  text-shadow: 0 2px 24px rgb(5 6 14 / 0.7);
+  animation: copyIn 1s var(--ease-out) 0.6s both;
+}
+
+.title {
+  margin: 0 0 14px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-stretch: 96%;
+  font-size: clamp(40px, 5.6vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.line {
+  margin: 0;
+  font-size: clamp(17px, 1.35vw, 20px);
+  line-height: 1.45;
+  color: rgb(255 255 255 / 0.86);
+  text-wrap: pretty;
+}
+
+/* --- Country switcher --- */
+.switcher {
+  position: absolute;
+  z-index: 2;
+  right: 4.4vw;
+  bottom: max(40px, 8svh);
+  display: grid;
+  justify-items: end;
+  gap: 16px;
+  text-align: right;
+  animation: copyIn 1s var(--ease-out) 0.9s both;
+}
+
+.country {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 3.4vw, 48px);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  text-shadow: 0 2px 20px rgb(5 6 14 / 0.7);
+  animation: nameSwap 0.35s var(--ease-out) both;
+}
+
+@keyframes nameSwap {
+  from { opacity: 0; translate: 0 6px; }
+}
+
+.meta {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+}
+
+.step,
+.all {
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(11 15 31 / 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, scale 0.15s ease;
+}
+
+.step {
+  width: 44px;
+  display: grid;
+  place-items: center;
+}
+
+.step svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.all {
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  .step:hover,
+  .all:hover {
+    background: rgb(255 255 255 / 0.12);
+    border-color: rgb(255 255 255 / 0.4);
+  }
+}
+
+.step:active,
+.all:active {
+  scale: 0.96;
+}
+
+.step:focus-visible,
+.all:focus-visible,
+.list button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.55);
+}
+
+.touch { display: none; }
+
+@media (pointer: coarse) {
+  .mouse { display: none; }
+  .touch { display: inline; }
+}
+
+/* --- All countries --- */
+.list {
+  position: fixed;
+  inset: auto 4.4vw max(40px, 8svh) auto;
+  margin: 0;
+  width: min(420px, 92vw);
+  max-height: min(70svh, 640px);
+  overflow: auto;
+  padding: 20px 8px 16px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 20px;
+  background: rgb(14 18 36 / 0.92);
+  backdrop-filter: blur(16px);
+  color: #fff;
+  opacity: 0;
+  translate: 0 8px;
+  transition: opacity 0.2s ease, translate 0.25s var(--ease-out), overlay 0.25s allow-discrete, display 0.25s allow-discrete;
+}
+
+.list:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  .list:popover-open {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+.listHead {
+  margin: 0 12px 10px;
+  font-size: 14px;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2;
+  column-gap: 4px;
+}
+
+.list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  break-inside: avoid;
+}
+
+@media (hover: hover) {
+  .list button:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+}
+
+.list button[aria-current="true"] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.count {
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.5);
+  font-variant-numeric: tabular-nums;
+}
+
+.credit {
+  margin: 14px 12px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: rgb(255 255 255 / 0.5);
+}
+
+.fallback {
+  position: absolute;
+  inset: 40% 0 auto;
+  z-index: 2;
+  text-align: center;
+  color: rgb(255 255 255 / 0.7);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Phones: copy on top, switcher along the bottom. --- */
+@media (max-width: 809px) {
+  .copy {
+    top: 76px;
+    bottom: auto;
+    left: 6vw;
+    max-width: 88vw;
+  }
+  .title {
+    font-size: clamp(32px, 9vw, 44px);
+    margin-bottom: 8px;
+  }
+  .line {
+    font-size: 15px;
+  }
+  .switcher {
+    left: 6vw;
+    right: 6vw;
+    bottom: max(20px, 3svh);
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    justify-items: start;
+    text-align: left;
+    gap: 10px 12px;
+  }
+  .controls {
+    justify-self: end;
+  }
+  .hint {
+    grid-column: 1 / -1;
+  }
+  .list {
+    inset: auto 4vw max(20px, 3svh) 4vw;
+    width: auto;
+  }
+  .placeName {
+    font-size: 13px;
+  }
+}
+
+@keyframes copyIn {
+  from { opacity: 0; translate: 0 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy,
+  .switcher,
+  .country,
+  .dot,
+  .placeName {
+    animation-name: fadeOnly;
+    animation-duration: 0.25s;
+    animation-delay: 0s;
+  }
+  .terrain {
+    transition-duration: 0.3s;
+  }
+  .list {
+    translate: none;
+  }
+}
+
+@keyframes fadeOnly {
+  from { opacity: 0; }
+}

@@ -1,0 +1,37 @@
+/* Cabin palette. Registered so the wall can fade between skies. */
+@property --wall-light { syntax: "<color>"; inherits: true; initial-value: #f3b67c; }
+@property --wall-mid { syntax: "<color>"; inherits: true; initial-value: #c88158; }
+@property --wall-dark { syntax: "<color>"; inherits: true; initial-value: #4b2c31; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #ffb46a; }
+@property --seat { syntax: "<color>"; inherits: true; initial-value: #5c1a2c; }
+
+:root {
+  --accent: #f4c64e;
+  --ink: #fff;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #120b10;
+  color: var(--ink);
+  font-family: var(--font-text), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
