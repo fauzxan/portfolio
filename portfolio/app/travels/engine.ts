@@ -165,6 +165,8 @@ export type Engine = {
   show(i: number): void;
   /** Label elements for the landed country, in its place order. */
   setLabels(els: (HTMLElement | null)[]): void;
+  /** Slide the map sideways by a fraction of the width (eased), e.g. to clear a reading panel. */
+  setShift(fraction: number): void;
   dispose(): void;
 };
 
@@ -241,11 +243,29 @@ export function createEngine(
   controls.target.copy(target);
   controls.enableDamping = true;
   controls.enablePan = false;
+  // The page scrolls to an essay below the map, so a plain wheel or a vertical
+  // swipe scrolls the page. Ctrl/⌘ + wheel (and trackpad pinch) zoom the map;
+  // touch pinch still reaches the controls.
+  renderer.domElement.style.touchAction = "pan-y";
+  const onWheelCapture = (e: WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+  };
+  host.addEventListener("wheel", onWheelCapture, { capture: true, passive: true });
   controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
   controls.autoRotateSpeed = 0.3;
   controls.enabled = false;
 
   let fitDistance = 100;
+  // Horizontal view shift, eased towards its target each frame.
+  let shift = 0;
+  let shiftTarget = 0;
+  const applyView = () => {
+    const w = host.clientWidth;
+    const h = host.clientHeight;
+    // Render a little below centre so the map clears the copy along the bottom.
+    camera.setViewOffset(w, h, -shift * w, h * 0.07, w, h);
+  };
+
   const resize = () => {
     const w = host.clientWidth;
     const h = host.clientHeight;
@@ -253,7 +273,7 @@ export function createEngine(
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 38;
     // Render a little below centre so the map clears the copy along the bottom.
-    camera.setViewOffset(w, h, 0, h * 0.07, w, h);
+    applyView();
     camera.updateProjectionMatrix();
     // Keep the whole square in view, whatever the screen shape.
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -422,6 +442,11 @@ export function createEngine(
       uniforms.uSun.value = lerp(1.2, -0.2, easeOut(clamp01((now - sunStart) / SUNRISE_MS)));
     }
 
+    if (Math.abs(shiftTarget - shift) > 1e-4) {
+      shift = reduce ? shiftTarget : lerp(shift, shiftTarget, 0.08);
+      if (Math.abs(shiftTarget - shift) <= 1e-4) shift = shiftTarget;
+      applyView();
+    }
     if (controls.enabled) controls.update();
     renderer.render(scene, camera);
     placeLabels();
@@ -430,12 +455,16 @@ export function createEngine(
   return {
     show,
     setLabels,
+    setShift(fraction: number) {
+      shiftTarget = fraction;
+    },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("pointerdown", onGrab);
       renderer.domElement.removeEventListener("wheel", onGrab);
+      host.removeEventListener("wheel", onWheelCapture, { capture: true });
       controls.dispose();
       geometry.dispose();
       material.dispose();

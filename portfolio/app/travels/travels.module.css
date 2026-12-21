@@ -1,9 +1,25 @@
 /* The window-zoom from home ends on this colour (MAP_BG), so the hand-off is seamless. */
 .page {
   position: relative;
+  background: #0b0f1f;
+}
+
+:global(html):has(.page) {
+  background: #0b0f1f;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.page) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The map stays pinned while the essay scrolls over it. */
+.stage {
+  position: sticky;
+  top: 0;
   height: 100svh;
   overflow: hidden;
-  background: #0b0f1f;
 }
 
 .terrain {
@@ -11,7 +27,8 @@
   inset: 0;
   opacity: 0;
   transition: opacity 1.2s ease;
-  touch-action: none;
+  /* Vertical swipes scroll the page; horizontal drags and pinches turn the map. */
+  touch-action: pan-y;
 }
 
 .terrain[data-ready="true"] {
@@ -30,10 +47,11 @@
 }
 
 /* --- Place labels: positioned every frame by the engine (transform only). --- */
+/* Above the reading dim, so the place the essay names stays lit. */
 .labels {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
   pointer-events: none;
   overflow: hidden;
 }
@@ -43,6 +61,26 @@
   top: 0;
   left: 0;
   will-change: transform;
+  transition: opacity 0.4s ease;
+}
+
+/* While the essay names a place, the others step back. */
+.labels[data-focusing="true"] .place:not([data-focus="true"]) {
+  opacity: 0.3;
+}
+
+.place[data-focus="true"] .dot::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: ping 1.6s var(--ease-out) 3;
+}
+
+@keyframes ping {
+  from { opacity: 1; scale: 0.5; }
+  to { opacity: 0; scale: 1.6; }
 }
 
 .dot {
@@ -108,16 +146,91 @@
   from { opacity: 0; translate: 0 calc(-50% + 4px); }
 }
 
+/* --- Reading dim: darkest behind the essay column, lighter towards the map. --- */
+.dim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(90deg, rgb(11 15 31 / 0.9) 0%, rgb(11 15 31 / 0.6) 48%, rgb(11 15 31 / 0.2) 100%);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  pointer-events: none;
+}
+
+.stage[data-reading="true"] .dim {
+  opacity: 1;
+}
+
+/* The intro and the controls step aside while the essay is on screen. */
+.stage[data-reading="true"] .copy,
+.stage[data-reading="true"] .switcher {
+  opacity: 0;
+  visibility: hidden;
+}
+
 /* --- Copy --- */
 .copy {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
+  transition: opacity 0.4s ease, visibility 0.4s;
   left: 4.4vw;
   bottom: max(40px, 8svh);
   max-width: min(520px, 42vw);
   pointer-events: none;
   text-shadow: 0 2px 24px rgb(5 6 14 / 0.7);
-  animation: copyIn 1s var(--ease-out) 0.6s both;
+  /* backwards, not both: after the entrance, the reading fade can transition. */
+  animation: copyIn 1s var(--ease-out) 0.6s backwards;
+}
+
+.readCue,
+.backToMap {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 14px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.readCue span,
+.backToMap span {
+  display: inline-block;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .readCue span,
+  .backToMap span {
+    transition: translate 0.2s var(--ease-out), rotate 0.4s var(--ease-out);
+  }
+}
+
+/* Past the essay, the cue points back up to it. */
+.stage[data-after="true"] .readCue span {
+  rotate: 180deg;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .readCue:hover span {
+    translate: 0 3px;
+  }
+  .stage[data-after="true"] .readCue:hover span {
+    translate: 0 -3px;
+  }
+  .backToMap:hover span {
+    translate: 0 -3px;
+  }
+}
+
+.readCue:focus-visible,
+.backToMap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 .title {
@@ -141,14 +254,15 @@
 /* --- Country switcher --- */
 .switcher {
   position: absolute;
-  z-index: 2;
+  z-index: 4;
+  transition: opacity 0.4s ease, visibility 0.4s;
   right: 4.4vw;
   bottom: max(40px, 8svh);
   display: grid;
   justify-items: end;
   gap: 16px;
   text-align: right;
-  animation: copyIn 1s var(--ease-out) 0.9s both;
+  animation: copyIn 1s var(--ease-out) 0.9s backwards;
 }
 
 .country {
@@ -351,6 +465,77 @@
   white-space: nowrap;
 }
 
+.headerVeil {
+  position: fixed;
+  z-index: 6;
+  inset: 0 0 auto;
+  height: 112px;
+  background: linear-gradient(rgb(11 15 31 / 0.96) 45%, rgb(11 15 31 / 0));
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.headerVeil[data-shown="true"] {
+  opacity: 1;
+}
+
+/* --- Essay: a reading panel that scrolls over the pinned map. --- */
+.essayWrap {
+  position: relative;
+  z-index: 5;
+  /* Starts below the first screen; the space after it hands the map back. */
+  padding: 12svh 4.4vw 100svh;
+  pointer-events: none;
+}
+
+.essay {
+  pointer-events: auto;
+  max-width: 640px;
+  padding: clamp(28px, 4vw, 52px);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 20px;
+  background: rgb(11 15 31 / 0.82);
+  backdrop-filter: blur(14px);
+  color: rgb(255 255 255 / 0.9);
+  font-size: 18px;
+  line-height: 1.6;
+  scroll-margin-top: 96px;
+}
+
+.essay p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.essay p + p {
+  margin-top: 1.2em;
+}
+
+.essayTitle {
+  margin: 0 0 24px;
+  color: #fff;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(32px, 3.4vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+/* A place the map flies to. Colour plus underline, so it doesn't rely on colour alone. */
+.mention {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+.backToMap {
+  margin-top: 28px;
+}
+
 /* --- Phones: copy on top, switcher along the bottom. --- */
 @media (max-width: 809px) {
   .copy {
@@ -389,6 +574,17 @@
   .placeName {
     font-size: 13px;
   }
+  .essayWrap {
+    padding: 8svh 4vw 100svh;
+  }
+  .essay {
+    padding: 24px 22px;
+    border-radius: 16px;
+    font-size: 17px;
+  }
+  .dim {
+    background: rgb(11 15 31 / 0.6);
+  }
 }
 
 @keyframes copyIn {
@@ -407,6 +603,11 @@
   }
   .terrain {
     transition-duration: 0.3s;
+  }
+  .place[data-focus="true"] .dot::after {
+    animation: none;
+    opacity: 1;
+    scale: 1;
   }
   .list {
     translate: none;
