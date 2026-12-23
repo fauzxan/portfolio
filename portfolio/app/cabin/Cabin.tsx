@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import SiteHeader from "../components/SiteHeader";
@@ -107,6 +107,9 @@ function measureLayout(stage: HTMLElement, win: HTMLElement, headline: HTMLEleme
   return { win: win0, text: text0 };
 }
 
+/** Share of the morph each title gets: the old one fades out over the first part, the new one in over the last. */
+const MORPH_HALF = 0.6;
+
 /** Blur and opacity for one layer of the morph at visibility v (0 hidden, 1 shown). */
 function layerStyle(el: HTMLElement | null, v: number) {
   if (!el) return;
@@ -156,6 +159,35 @@ export default function Cabin() {
   const [pair, setPair] = useState({ from: 0, to: 0 });
   const fromRef = useRef<HTMLSpanElement>(null);
   const toRef = useRef<HTMLSpanElement>(null);
+  // The morph layers hold the words React last rendered. Scroll sets their
+  // opacity every frame, but React swaps their words a render later, so a
+  // layer is only restyled once its words match the pair being blended.
+  // Otherwise the old title flashes at full opacity as a morph ends.
+  const renderedPair = useRef(pair);
+  const morphState = useRef({ from: 0, to: 0, t: 0 });
+  // Wide screens put the headline beside the window, so it crosses behind it.
+  const crosses = useRef(false);
+  const applyLayers = () => {
+    const { from, to, t } = morphState.current;
+    const shown = renderedPair.current;
+    if (shown.from !== from || shown.to !== to) return;
+    // The headline crosses behind the window mid-morph. The old title is gone
+    // before it reaches the far side and the new one only appears after, so
+    // neither shows on the wrong side of the window.
+    // Phones keep the headline above the window, so both titles overlap there.
+    const h = crosses.current ? MORPH_HALF : 1;
+    layerStyle(fromRef.current, Math.max(0, 1 - t / h));
+    layerStyle(toRef.current, from === to ? 0 : Math.max(0, (t - (1 - h)) / h));
+  };
+  const applyLayersRef = useRef(applyLayers);
+  useEffect(() => {
+    applyLayersRef.current = applyLayers;
+  });
+  // Runs after React has put the new words in the layers, before paint.
+  useLayoutEffect(() => {
+    renderedPair.current = pair;
+    applyLayersRef.current();
+  }, [pair]);
 
   useEffect(() => {
     let frame = 0;
@@ -164,7 +196,10 @@ export default function Cabin() {
       const stage = stageRef.current;
       const win = windowRef.current;
       const headline = headlineRef.current;
-      if (stage && win && headline) layout = measureLayout(stage, win, headline);
+      if (stage && win && headline) {
+        layout = measureLayout(stage, win, headline);
+        crosses.current = stage.clientWidth >= 810;
+      }
     };
     const update = () => {
       frame = 0;
@@ -203,8 +238,8 @@ export default function Cabin() {
         const v = m.from === 0 ? (m.to === 0 ? 1 : Math.max(0, 1 - t * 2.5)) : 0;
         introRef.current.style.opacity = v.toFixed(3);
       }
-      layerStyle(fromRef.current, 1 - t);
-      layerStyle(toRef.current, m.from === m.to ? 0 : t);
+      morphState.current = { from: m.from, to: m.to, t };
+      applyLayersRef.current();
       setNavShown(window.scrollY > window.innerHeight * 0.12);
     };
     const onScroll = () => {
