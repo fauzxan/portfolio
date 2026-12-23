@@ -63,48 +63,89 @@ function easeInOut(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-type Layout = { win: number[]; text: number[] };
+type Layout = { win: number[]; text: number[]; textY: number[] };
+
+/** Width of the text a title actually draws (its widest wrapped line), not its column. */
+function inkWidth(el: Element) {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let left = Infinity;
+  let right = -Infinity;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) {
+      if (r.width === 0) continue;
+      left = Math.min(left, r.left);
+      right = Math.max(right, r.right);
+    }
+  }
+  return right > left ? right - left : 0;
+}
 
 /**
- * Horizontal offsets per section. Section 0 keeps the opening composition
- * (window centred, headline left). After that the window alternates left, right,
- * left… and the headline takes the other side, the pair centred as one group.
+ * Offsets per section. Section 0 keeps the opening composition (window
+ * centred, headline left). After that, on wide screens, the window alternates
+ * left, right, left… and the headline takes the other side. The pair is centred
+ * as one group using the width the title actually draws, so the gap between
+ * the words and the window is the same for every title.
+ *
+ * Phones stack the headline above a still window. The headline is anchored by
+ * its bottom just above the window (CSS); textY drops it by the space the
+ * opening's intro reserves, so later titles keep the same gap to the window.
  */
-function measureLayout(stage: HTMLElement, win: HTMLElement, headline: HTMLElement): Layout {
+function measureLayout(
+  stage: HTMLElement,
+  win: HTMLElement,
+  headline: HTMLElement,
+  measure: HTMLElement,
+  intro: HTMLElement,
+): Layout {
   const vw = stage.clientWidth;
   const winW = win.offsetWidth;
   const colW = headline.offsetWidth;
   const margin = 0.044 * vw;
+  const titles = [...measure.querySelectorAll("[data-title]")];
+  const enter = measure.querySelector<HTMLElement>("[data-enter]");
+  const enterW = enter ? inkWidth(enter) : 0;
+  const enterH = enter ? enter.offsetHeight : 0;
   const win0: number[] = [];
   const text0: number[] = [];
+  const textY: number[] = [];
 
   if (vw < 810) {
-    // Phones: the headline stays on top; the window sways to each side.
-    const sway = Math.max(0, vw / 2 - margin - winW / 2) * 0.55;
+    // The intro and the "look through" line share the row under the title.
+    const row = Math.max(intro.offsetHeight, enterH);
     for (let i = 0; i < N; i++) {
-      win0.push(i === 0 ? 0 : i % 2 ? -sway : sway);
+      win0.push(0);
       text0.push(0);
+      textY.push(i === 0 ? 0 : row - (TITLE_LINKS[i] ? enterH : 0));
     }
-    return { win: win0, text: text0 };
+    return { win: win0, text: text0, textY };
   }
 
   const gap = 0.06 * vw;
-  const groupLeft = (vw - (winW + gap + colW)) / 2;
   for (let i = 0; i < N; i++) {
+    textY.push(0);
     if (i === 0) {
+      // Opening: window centred; the words end one gap before it.
+      const ink0 = Math.min(colW, Math.max(titles[0] ? inkWidth(titles[0]) : colW, inkWidth(intro)));
       win0.push(0);
-      text0.push(0);
-    } else if (i % 2) {
+      text0.push(Math.max(0, vw / 2 - winW / 2 - gap - ink0 - margin));
+      continue;
+    }
+    const inkW = Math.min(colW, Math.max(titles[i] ? inkWidth(titles[i]) : colW, TITLE_LINKS[i] ? enterW : 0));
+    const groupLeft = (vw - (winW + gap + inkW)) / 2;
+    if (i % 2) {
       // Window left, headline right.
       win0.push(groupLeft + winW / 2 - vw / 2);
       text0.push(groupLeft + winW + gap - margin);
     } else {
-      // Window right, headline left.
-      win0.push(groupLeft + colW + gap + winW / 2 - vw / 2);
+      // Window right, headline left: the words end one gap before the window.
+      win0.push(groupLeft + inkW + gap + winW / 2 - vw / 2);
       text0.push(groupLeft - margin);
     }
   }
-  return { win: win0, text: text0 };
+  return { win: win0, text: text0, textY };
 }
 
 /** Share of the morph each title gets: the old one fades out over the first part, the new one in over the last. */
@@ -159,6 +200,7 @@ export default function Cabin() {
   const [pair, setPair] = useState({ from: 0, to: 0 });
   const fromRef = useRef<HTMLSpanElement>(null);
   const toRef = useRef<HTMLSpanElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
   // The morph layers hold the words React last rendered. Scroll sets their
   // opacity every frame, but React swaps their words a render later, so a
   // layer is only restyled once its words match the pair being blended.
@@ -196,8 +238,10 @@ export default function Cabin() {
       const stage = stageRef.current;
       const win = windowRef.current;
       const headline = headlineRef.current;
-      if (stage && win && headline) {
-        layout = measureLayout(stage, win, headline);
+      const measureEl = measureRef.current;
+      const intro = introRef.current;
+      if (stage && win && headline && measureEl && intro) {
+        layout = measureLayout(stage, win, headline, measureEl, intro);
         crosses.current = stage.clientWidth >= 810;
       }
     };
@@ -228,10 +272,11 @@ export default function Cabin() {
         const e = easeInOut(t);
         const wx = layout.win[m.from] + (layout.win[m.to] - layout.win[m.from]) * e;
         const tx = layout.text[m.from] + (layout.text[m.to] - layout.text[m.from]) * e;
+        const ty = layout.textY[m.from] + (layout.textY[m.to] - layout.textY[m.from]) * e;
         const wt = `translateX(${wx.toFixed(1)}px)`;
         if (windowRef.current) windowRef.current.style.transform = wt;
         if (glowsRef.current) glowsRef.current.style.transform = wt;
-        if (headlineRef.current) headlineRef.current.style.transform = `translateX(${tx.toFixed(1)}px)`;
+        if (headlineRef.current) headlineRef.current.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px)`;
       }
       // The intro belongs to the opening only: gone before the headline reaches the window.
       if (introRef.current) {
@@ -251,9 +296,15 @@ export default function Cabin() {
     };
     measure();
     update();
+    // Title widths depend on the display font, so measure again once it loads.
+    let live = true;
+    document.fonts.ready.then(() => {
+      if (live) onResize();
+    });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     return () => {
+      live = false;
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -374,6 +425,20 @@ export default function Cabin() {
 
           <div ref={headlineRef} className={styles.headline}>
             <h1 className={styles.srOnly}>Hey there, Welcome on board.</h1>
+            {/* Every title, laid out like the real one but hidden, to measure the width it draws. */}
+            <div ref={measureRef} className={styles.measure} aria-hidden="true">
+              {TITLES.map((lines, i) => (
+                <span key={i} className={styles.morphText} data-title="">
+                  {lines.map((line) => (
+                    <span key={line}>{line}</span>
+                  ))}
+                </span>
+              ))}
+              <span className={styles.enter} data-enter="">
+                Look through the window
+                <span className={styles.arrow}>→</span>
+              </span>
+            </div>
             <div ref={morphRef} className={styles.morph} aria-hidden="true">
               <span ref={fromRef} className={styles.morphText}>
                 {TITLES[pair.from].map((line) => (

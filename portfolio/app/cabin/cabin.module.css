@@ -335,6 +335,23 @@
   display: grid;
 }
 
+/* Hidden copies of every title at the headline's width, so they wrap exactly
+   like it. Out of flow, so they never add height. */
+.measure {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.measure > *,
+.measure > .enter {
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: start;
+}
+
 /* Thresholding the blurred layers turns a crossfade into a liquid morph.
    Only applied mid-morph so resting text keeps its antialiasing. */
 .morph[data-morphing] {
@@ -430,14 +447,17 @@
 /* ---------- Small screens ---------- */
 
 @media (max-width: 809px) {
-  /* Phones stack: title, intro, window, caption. */
-  .stage { --win-y: 57%; }
-  .window { --h: min(38svh, 112vw); }
+  /* Phones stack: title, intro, window, caption. The title group sits one
+     gap above the window (about twice the gap inside the group), and the
+     whole stack is centred a little above the middle of the cabin. */
+  .stage { --win-y: 53%; --win-h: min(38svh, 112vw); --title-gap: clamp(28px, 4svh, 40px); }
+  .window { --h: var(--win-h); }
 
   .headline {
     --ty: 0%;
     --fs: min(10vw, 5.4svh);
-    top: max(72px, 9svh);
+    top: auto;
+    bottom: calc(100% - var(--win-y) + var(--win-h) / 2 + var(--title-gap));
     left: 6vw;
     width: 88vw;
     height: auto;
@@ -446,6 +466,12 @@
 
   .headline > .morph {
     grid-area: 1 / 1;
+  }
+
+  /* Titles share their bottom line, so a two-line title grows upward
+     instead of nudging the one it morphs from. */
+  .morphText {
+    align-self: end;
   }
 
   .intro {
@@ -473,10 +499,9 @@
 
 }
 
-/* Short phones: smaller window, lower, so it clears the intro. */
+/* Short phones: smaller window, a little lower, so the opening's intro clears the header. */
 @media (max-width: 809px) and (max-height: 720px) {
-  .stage { --win-y: 61%; }
-  .window { --h: min(33svh, 112vw); }
+  .stage { --win-y: 56%; --win-h: min(33svh, 112vw); }
 }
 
 
