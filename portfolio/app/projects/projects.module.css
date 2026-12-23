@@ -1,0 +1,541 @@
+/* Projects: a light page so each project's own colour carries the tile. */
+.page,
+.detail {
+  --bg: #f1f1ee;
+  --ink-dark: #14211e;
+  --muted: #56605c;
+  --card: #fff;
+  --line: rgb(20 33 30 / 0.12);
+  background: var(--bg);
+  color: var(--ink-dark);
+}
+
+.page {
+  min-height: 100svh;
+}
+
+:global(html):has(.page),
+:global(html):has(.detail) {
+  background: #f1f1ee;
+}
+
+.headerVeil {
+  position: fixed;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 104px;
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(#000 55%, transparent);
+  pointer-events: none;
+}
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 136px 4.4vw 24svh;
+}
+
+.head {
+  margin-bottom: 44px;
+  padding-bottom: 20px;
+  border-bottom: 1.5px solid currentColor;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-stretch: 96%;
+  font-size: clamp(44px, 6vw, 84px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+/* --- Tile stack: each tile sticks under the header and the next slides over it. --- */
+.stack {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 32px;
+}
+
+.tile {
+  --covered: 0;
+  position: sticky;
+  top: calc(112px + var(--i) * 14px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+  min-height: min(440px, 62svh);
+  padding: clamp(32px, 5.5vw, 84px);
+  border-radius: 40px;
+  background: var(--card);
+  box-shadow: 0 1px 2px rgb(20 33 30 / 0.04), 0 12px 40px -12px rgb(20 33 30 / 0.12);
+  transform-origin: 50% 0;
+}
+
+/* Covered tiles dim; the overlay never takes clicks. */
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ink-dark);
+  opacity: calc(var(--covered) * 0.14);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tile {
+    scale: calc(1 - var(--covered) * 0.05);
+  }
+}
+
+.tileText {
+  min-width: 0;
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+
+.kind,
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.tileName {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(30px, 3vw, 44px);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+/* Stretch the link over the whole tile. */
+.tileLink::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 40px;
+}
+
+.tileLink:focus-visible {
+  outline: none;
+}
+
+.tile:has(.tileLink:focus-visible) {
+  outline: 3px solid var(--ink-dark);
+  outline-offset: 4px;
+}
+
+.tileLine {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: clamp(17px, 1.4vw, 20px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.go {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-top: 18px;
+  border-radius: 50%;
+  background: var(--ink-dark);
+  color: #fff;
+}
+
+.go svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .go {
+    transition: translate 0.25s var(--ease-out);
+  }
+  .tile:hover .go {
+    translate: 6px 0;
+  }
+}
+
+/* --- Media panel: the project's colour, with its image or its name. --- */
+.media {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: 24px;
+  background: var(--panel);
+  color: var(--on-panel);
+}
+
+.media[data-hero="true"] {
+  aspect-ratio: 16 / 9;
+  margin-top: clamp(40px, 6vw, 72px);
+  border-radius: 32px;
+}
+
+.mediaImg {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 7%;
+}
+
+.mediaImg[data-fit="cover"] {
+  object-fit: cover;
+  padding: 0;
+}
+
+.wordmark {
+  padding: 0 8%;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(28px, 4vw, 64px);
+  letter-spacing: -0.02em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.media[data-hero="true"] .wordmark {
+  font-size: clamp(36px, 7vw, 112px);
+}
+
+/* --- Detail: one card per project in a horizontal pager; neighbours peek at the edges. --- */
+.detail {
+  --gutter: clamp(56px, 7.6vw, 140px);
+  --peek: 42px;
+  --top: 156px;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.detailStage {
+  height: 100%;
+}
+
+.pager {
+  display: flex;
+  gap: calc(var(--gutter) - var(--peek));
+  height: 100%;
+  padding: var(--top) var(--gutter) 24px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+/* Land on the requested project on first paint: natively where supported, else after hydration. */
+.slide[data-start] {
+  scroll-initial-target: nearest;
+}
+
+@supports not (scroll-initial-target: nearest) {
+  .pager:not([data-ready]) {
+    visibility: hidden;
+  }
+}
+
+.pager::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  /* Contains the absolutely positioned screen-reader text, so off-screen slides can't widen the page. */
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-radius: 40px;
+  background: var(--card);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+  scrollbar-width: thin;
+}
+
+.article {
+  padding: clamp(40px, 6vw, 88px) clamp(40px, 6vw, 88px) 0;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -12px 0 20px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.back:hover {
+  color: var(--ink-dark);
+}
+
+.headline {
+  max-width: 17em;
+  margin: 16px 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(34px, 4.2vw, 62px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 32px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.pill[data-primary="true"] {
+  background: var(--ink-dark);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pill,
+  .nextCard {
+    transition: scale 150ms ease-out;
+  }
+  .pill:active,
+  .nextCard:active {
+    scale: 0.96;
+  }
+}
+
+.summary {
+  max-width: 34em;
+  margin: clamp(40px, 6vw, 72px) 0 0;
+  font-size: clamp(19px, 1.7vw, 24px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 16px 48px;
+  margin-top: 56px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.rowHead {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.rowBody {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.highlights {
+  display: grid;
+  gap: 12px;
+  max-width: 62ch;
+  margin: 0;
+  padding: 0 0 0 1.1em;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.highlights li::marker {
+  color: var(--ink-dark);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.nextCard {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  width: 100%;
+  margin: 72px 0 clamp(40px, 6vw, 88px);
+  padding: 32px 36px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.nextLabel {
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.nextName {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: clamp(26px, 3vw, 40px);
+  letter-spacing: -0.015em;
+}
+
+/* Edge arrows sit on the neighbouring cards that peek in. */
+.peek {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--top) + 8px);
+  bottom: 32px;
+  display: grid;
+  place-items: center;
+  width: var(--peek);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-dark);
+  cursor: pointer;
+}
+
+.peek[data-side="prev"] {
+  left: 0;
+}
+
+.peek[data-side="next"] {
+  right: 0;
+}
+
+.peek[hidden] {
+  display: none;
+}
+
+.peek svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.back:focus-visible,
+.pill:focus-visible,
+.nextCard:focus-visible,
+.peek:focus-visible {
+  outline: 3px solid var(--ink-dark);
+  outline-offset: 3px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Phones --- */
+@media (max-width: 809px) {
+  .wrap {
+    padding: 112px 6vw 16svh;
+  }
+  .head {
+    margin-bottom: 28px;
+  }
+  .tile {
+    top: calc(92px + var(--i) * 10px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    min-height: 0;
+    padding: 28px 24px 24px;
+    border-radius: 28px;
+  }
+  .tileLink::before {
+    border-radius: 28px;
+  }
+  .go {
+    width: 52px;
+    height: 52px;
+    margin-top: 6px;
+  }
+  .detail {
+    --gutter: 20px;
+    --peek: 10px;
+    --top: 92px;
+  }
+  .pager {
+    padding-bottom: 12px;
+  }
+  .slide {
+    border-radius: 28px;
+  }
+  .article {
+    padding: 28px 22px 0;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 40px;
+  }
+  .media[data-hero="true"] {
+    aspect-ratio: 4 / 3;
+    border-radius: 22px;
+  }
+  .peek {
+    display: none;
+  }
+}

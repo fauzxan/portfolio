@@ -1,0 +1,52 @@
+/* Directional slide between the project list and a project (classes set by ViewTransition). */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(.nav-forward) {
+    --slide-offset: -60px;
+    animation: 150ms ease-in both projFade reverse, 400ms ease-in-out both projSlide reverse;
+  }
+  ::view-transition-new(.nav-forward) {
+    --slide-offset: 60px;
+    animation: 210ms ease-out 150ms both projFade, 400ms ease-in-out both projSlide;
+  }
+  ::view-transition-old(.nav-back) {
+    --slide-offset: 60px;
+    animation: 150ms ease-in both projFade reverse, 400ms ease-in-out both projSlide reverse;
+  }
+  ::view-transition-new(.nav-back) {
+    --slide-offset: -60px;
+    animation: 210ms ease-out 150ms both projFade, 400ms ease-in-out both projSlide;
+  }
+  /* The tile image grows into the project's hero image. */
+  ::view-transition-group(.morph) {
+    animation-duration: 450ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.nav-forward),
+  ::view-transition-old(.nav-back) {
+    animation: 150ms ease-in both projFade reverse;
+  }
+  ::view-transition-new(.nav-forward),
+  ::view-transition-new(.nav-back) {
+    animation: 150ms ease-out both projFade;
+  }
+  ::view-transition-group(.morph) {
+    animation-duration: 0s;
+  }
+}
+
+/* The header is the fixed reference point: it never slides. */
+::view-transition-group(site-header) {
+  animation: none;
+}
+
+@keyframes projFade {
+  from { opacity: 0; }
+}
+
+@keyframes projSlide {
+  from { translate: var(--slide-offset); }
+  to { translate: 0; }
+}
