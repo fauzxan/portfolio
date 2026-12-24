@@ -18,6 +18,7 @@ const SHADE_HOLD = 0.06;
 const TITLE_LINKS: Record<number, { href: string; color: string }> = {
   2: { href: "/career", color: "#ebe5d8" }, // IDLE.bg in app/career/companies.ts
   3: { href: "/travels", color: "#0b0f1f" }, // MAP_BG in app/travels/engine.ts
+  4: { href: "/pursuits", color: "#03050a" }, // BG in app/pursuits/scene.ts
   5: { href: "/projects", color: "#f1f1ee" }, // BG in app/projects/projects.ts
 };
 /** The zoom fades to the destination page's colour, so the hand-off has no flash. */
