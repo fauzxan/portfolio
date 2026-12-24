@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment } from "react";
 import SiteHeader from "../components/SiteHeader";
+import { SoundButton } from "../components/SoundToggle";
 import Mind from "./Mind";
 import styles from "./pursuits.module.css";
 
@@ -19,7 +20,7 @@ const PANELS = [
 export default function PursuitsPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader tools={<SoundButton />} />
       <Mind>
         <section className={styles.hero}>
           <h1 className={styles.title}>Intellectual Pursuits</h1>
