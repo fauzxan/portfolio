@@ -245,11 +245,16 @@ export function createEngine(
   controls.enablePan = false;
   // The page scrolls to an essay below the map, so a plain wheel or a vertical
   // swipe scrolls the page. Ctrl/⌘ + wheel (and trackpad pinch) zoom the map;
-  // touch pinch still reaches the controls.
+  // touch pinch still reaches the controls. The plain wheel still bubbles to
+  // the page, so the site's smooth scrolling sees it.
   renderer.domElement.style.touchAction = "pan-y";
   const onWheelCapture = (e: WheelEvent) => {
-    if (!e.ctrlKey && !e.metaKey) e.stopPropagation();
+    controls.enableZoom = e.ctrlKey || e.metaKey;
   };
+  const onTouchZoom = () => {
+    controls.enableZoom = true;
+  };
+  host.addEventListener("pointerdown", onTouchZoom, { capture: true, passive: true });
   host.addEventListener("wheel", onWheelCapture, { capture: true, passive: true });
   controls.maxPolarAngle = THREE.MathUtils.degToRad(78);
   controls.autoRotateSpeed = 0.3;
@@ -465,6 +470,7 @@ export function createEngine(
       renderer.domElement.removeEventListener("pointerdown", onGrab);
       renderer.domElement.removeEventListener("wheel", onGrab);
       host.removeEventListener("wheel", onWheelCapture, { capture: true });
+      host.removeEventListener("pointerdown", onTouchZoom, { capture: true });
       controls.dispose();
       geometry.dispose();
       material.dispose();

@@ -8,12 +8,6 @@
   background: #0b0f1f;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  :global(html):has(.page) {
-    scroll-behavior: smooth;
-  }
-}
-
 /* The map stays pinned while the essay scrolls over it. */
 .stage {
   position: sticky;
